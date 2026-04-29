@@ -120,20 +120,27 @@ description: <一句话。必须包含触发场景的关键词（"当用户...�
 - <实现循环里踩到的真实坑，不是猜的>
 ```
 
-附属文件（如果实现过程中产生了脚本、配置、模板等）一起放到 skill 目录下，在 SKILL.md 里引用相对路径。
+**附属文件分两类，物理隔离**：
+
+- **端用户运行时用的**（工具脚本、配置模板、运行时数据）→ 放进 skill 安装目录，SKILL.md 引用相对路径。
+- **开发/验证用的**（fixture、ground truth、测试脚本、跑验证的 runner）→ 留在 `<工作目录>/skill-forge-run/`，**不要装进 skill 目录**。
+
+这是步骤 6 能起作用的前提。dev 文件混进 skill，子 agent 一眼看到测试脚本就直接跑它而不是真用 skill，验证就空转了。
 
 ## 步骤 6：子 agent 验证 N 次
 
-读需求文档里的"连续通过次数 N"字段（默认 3）。
+读需求文档里的 N（默认 3）。
 
-启动一个新的 `Agent` 子任务，subagent_type 选 `general-purpose`，让它：
+**目的**：测 SKILL.md 写得够不够清楚——子 agent 仅凭它，能不能正确发现、调用、产出回答。工具脚本本身的正确性属于步骤 4，不在这里重复。
 
-1. 读取刚生成的 skill 目录。
-2. 按 SKILL.md 的步骤独立执行一遍（不参考主 agent 的实现细节，只看 skill 文件）。
-3. 跑需求文档里的验证方法。
-4. 报告 pass / fail + 简要原因。
+每一次验证：
 
-主 agent 收集结果。**连续 N 次 pass** → 进入步骤 7。**任何一次 fail** → 进入"根因分析+修改"流程：
+1. **主 agent 构造场景**：一条按 SKILL.md 的触发条件**应该会唤起本 skill 的真实用户消息**，并在心里持有 ground truth。N 次的消息互不重复，且与步骤 4 的 fixture 不重叠。
+2. **开 `Agent` 子任务**（`subagent_type=general-purpose`）获得独立上下文，prompt 就是这条用户消息。如果实测仅凭这条消息子 agent 触发不了 skill，可以在 prompt 里追加 skill 列表或 SKILL.md 全文——但这本身就是 description / 触发条件不够清楚的信号，按下文"根因分析+修改"流程处理。
+3. **判定**：主 agent 比对子 agent 的用户面回答与 ground truth。一致 = pass；不一致 / 抛异常 / 已知 skill 可用却没用 = fail。
+4. **记录**：`skill-forge-run/verification-runs/run-<n>.md` 含场景、ground truth、子 agent 回答、判定。
+
+**连续 N 次 pass** → 进入步骤 7。**任何一次 fail** → 进入"根因分析+修改"流程：
 
 ### 根因分析+修改（步骤 6 的子流程）
 
