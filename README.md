@@ -37,17 +37,13 @@ Or invoke the slash command:
 
 Claude Code then walks through the 7-step flow in SKILL.md: applicability check, requirement drafting, your review, autonomous implementation, then N rounds of subagent verification. **It only asks you at two explicit points** (step 3 — requirement review; step 5 — install location); everything else runs unattended.
 
-## Core hard constraints
-
-skill-forge is designed to make these things impossible:
+## Core hard constraints (violating any of these counts as skill-forge failing itself)
 
 1. **The verification method must be agent-decidable** — script exit codes, file diffs, output containing a specific string, or subagent scoring against a rubric all qualify; pure subjective vibe checks do not
 2. **Passing verification is the only loop-exit condition** — no "tried many times, close enough" wrap-ups allowed
 3. **No user questions during the implementation loop** — the only escape hatch is to step back and propose revising the requirement doc
 4. **Any skill modification must be preceded by a "root-cause hypothesis" paragraph** — no patch-style if-else additions or defensive prompt padding to scrape past verification
 5. **Every output must trace back to a specific line of the requirement doc** — no "while I'm at it" optimizations beyond the locked scope
-
-Violating any of these counts as skill-forge failing itself.
 
 ## Flow overview
 
