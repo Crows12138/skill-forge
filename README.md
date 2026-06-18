@@ -1,66 +1,68 @@
 # skill-forge
 
-> 元 skill：把"我想要一个能 XX 的 skill"变成一个真正能跑通验证的 skill。
+[English](./README.md) · [简体中文](./README.zh-CN.md)
 
-## 这是什么
+> A meta-skill: turn "I want a skill that does XX" into a real skill that actually passes its verification.
 
-`skill-forge` 是给 [Claude Code](https://claude.com/claude-code) 用的一个 skill。它跑一个**验证驱动**的循环：
+## What it is
 
-1. 收到用户一句话需求
-2. 起草需求文档（含 agent 可判定的验证方法）
-3. 用户审阅 → 锁定
-4. 自主搜前人实现 + 读官方文档 + 写代码，验证通过才算完
-5. 把"能跑通的操作"凝练成一个新 skill
-6. 用独立子 agent 连续 N 次跑验证，全过才交付
+`skill-forge` is a skill for [Claude Code](https://claude.com/claude-code). It runs a **verification-driven** loop:
 
-skill-forge 自己就是一份 [`SKILL.md`](./SKILL.md) + 一份 [`templates/requirement.md`](./templates/requirement.md)。Claude Code 读这两份文件就能跑这个流程。
+1. Receive a one-line need from the user
+2. Draft a requirement doc (with an *agent-decidable* verification method)
+3. User reviews → locks
+4. Autonomously search prior work + read official docs + write code; only stops when verification passes
+5. Distill the working operations into a new skill
+6. Run independent subagents N times back-to-back to verify; only ships if all pass
 
-## 安装
+skill-forge itself is just a [`SKILL.md`](./SKILL.md) plus a [`templates/requirement.md`](./templates/requirement.md). Claude Code reads these two files and runs the flow.
+
+## Install
 
 ```bash
 git clone https://github.com/Crows12138/skill-forge.git ~/.claude/skills/skill-forge
 ```
 
-下次新会话起，skill-forge 就出现在 skill 列表里。
+skill-forge will show up in your skill list starting from the next session.
 
-## 使用
+## Use
 
-打开 Claude Code，对它说：
+Open Claude Code and tell it:
 
-> 我想做一个 conventional commits 校验 skill
+> I want to build a conventional commits linting skill
 
-或者用 slash command：
+Or invoke the slash command:
 
-> /skill-forge 帮我做一个 PDF 转 markdown 的 skill
+> /skill-forge build me a PDF-to-markdown skill
 
-之后 Claude Code 按 SKILL.md 的 7 步流程跑：先适用性筛查、再起草需求、等你审、自己实现、用子 agent 验证 N 次。**期间只在两个明确节点问你**（步骤 3 审需求文档、步骤 5 选安装位置），其他全自动。
+Claude Code then walks through the 7-step flow in SKILL.md: applicability check, requirement drafting, your review, autonomous implementation, then N rounds of subagent verification. **It only asks you at two explicit points** (step 3 — requirement review; step 5 — install location); everything else runs unattended.
 
-## 核心硬约束
+## Core hard constraints
 
-skill-forge 设计上不允许这些事发生：
+skill-forge is designed to make these things impossible:
 
-1. **验证方法必须 agent 可判定**——脚本退出码、文件比对、输出包含特定字符串、子 agent 按 rubric 打分都行；纯主观 vibe check 不行
-2. **验证通过是循环停止的唯一条件**——不许靠"试了很多次差不多就行了"收尾
-3. **实现循环里不向用户提问**——唯一的逃生口是回头提议修改需求文档
-4. **修改 skill 之前必须先输出"根因假设"段落**——禁止打补丁式加 if-else / 加防御性 prompt 凑过验证
-5. **每一次产出都要能追溯到需求文档里的某条具体要求**——超出需求范围的"顺手优化"不做
+1. **The verification method must be agent-decidable** — script exit codes, file diffs, output containing a specific string, or subagent scoring against a rubric all qualify; pure subjective vibe checks do not
+2. **Passing verification is the only loop-exit condition** — no "tried many times, close enough" wrap-ups allowed
+3. **No user questions during the implementation loop** — the only escape hatch is to step back and propose revising the requirement doc
+4. **Any skill modification must be preceded by a "root-cause hypothesis" paragraph** — no patch-style if-else additions or defensive prompt padding to scrape past verification
+5. **Every output must trace back to a specific line of the requirement doc** — no "while I'm at it" optimizations beyond the locked scope
 
-任何一条违反都视为 skill-forge 自己失败。
+Violating any of these counts as skill-forge failing itself.
 
-## 流程概览
+## Flow overview
 
-| 步骤 | 做什么 |
+| Step | What happens |
 | --- | --- |
-| 0 | 适用性筛查（不是所有需求都适合做成 skill）|
-| 1 | 接收需求 |
-| 2 | 起草需求文档（套 [`templates/requirement.md`](./templates/requirement.md)）|
-| 3 | 用户审阅 → 锁定 |
-| 4 | 实现循环（搜前人实现 + 读官方文档 + 写 + 验证，不问用户）|
-| 5 | 撰写新 skill 的 SKILL.md |
-| 6 | 子 agent 连续 N 次验证（任何一次 fail 必须先做根因分析才允许改）|
-| 7 | 交付 |
+| 0 | Applicability screening (not every request belongs in a skill) |
+| 1 | Receive request |
+| 2 | Draft requirement doc (using [`templates/requirement.md`](./templates/requirement.md)) |
+| 3 | User reviews → locks |
+| 4 | Implementation loop (search prior work + read official docs + write + verify, no user questions) |
+| 5 | Write the new skill's SKILL.md |
+| 6 | Subagent verification, N rounds in a row (any failure requires root-cause analysis before any change) |
+| 7 | Deliver |
 
-完整流程、每步细节、子 agent 用法约定见 [`SKILL.md`](./SKILL.md)。
+Full flow, per-step detail, and subagent conventions are in [`SKILL.md`](./SKILL.md).
 
 ## License
 
